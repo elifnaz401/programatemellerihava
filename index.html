@@ -247,3 +247,131 @@
 
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resim Yükleme ve Arşiv</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .kapsayici { width: 100%; max-width: 500px; background: #1e293b; border-radius: 16px; padding: 32px; border: 1px solid #334155; text-align: center; }
+    h1 { font-size: 1.4rem; margin-bottom: 8px; }
+    p.alt-baslik { color: #94a3b8; font-size: 0.9rem; margin-bottom: 24px; }
+    .birakma-alani {
+      border: 2px dashed #475569; border-radius: 12px; padding: 40px 20px;
+      cursor: pointer; transition: all 0.2s ease; background: #0f172a50;
+    }
+    .birakma-alani.aktif { border-color: #38bdf8; background: #38bdf815; }
+    .birakma-alani p { color: #cbd5e1; font-size: 1rem; }
+    .birakma-alani span { display: block; font-size: 0.8rem; color: #64748b; margin-top: 6px; }
+    #durum { margin-top: 20px; font-size: 0.95rem; color: #38bdf8; }
+    #sonuc-alani { margin-top: 20px; display: none; }
+    #sonuc-alani img { max-width: 100%; border-radius: 10px; margin-bottom: 12px; border: 1px solid #334155; }
+    .link-kutusu { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.85rem; }
+    button { padding: 10px 16px; border-radius: 8px; border: none; background: #2563eb; color: white; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<div class="kapsayici">
+  <h1>Cloudinary Resim Yükleyici</h1>
+  <p class="alt-baslik">Görselinizi aşağıdaki alana sürükleyip bırakın</p>
+
+  <div class="birakma-alani" id="dropZone">
+    <p>Resmi buraya sürükleyin veya seçmek için tıklayın</p>
+    <span>PNG, JPG, WEBP desteklenir</span>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
+
+  <div id="durum"></div>
+
+  <div id="sonuc-alani">
+    <img id="onizleme" src="" alt="Yüklenen Görsel">
+    <div class="link-kutusu">
+      <input type="text" id="resimUrl" readonly>
+      <button onclick="kopyala()">Kopyala</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // BURAYI KENDİ CLOUDINARY BİLGİLERİNLE DEĞİŞTİR
+  const CLOUD_NAME = "teky8kh4";
+  const UPLOAD_PRESET = "resım_yukle";
+
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const durum = document.getElementById("durum");
+  const sonucAlani = document.getElementById("sonuc-alani");
+  const onizleme = document.getElementById("onizleme");
+  const resimUrl = document.getElementById("resimUrl");
+
+  dropZone.addEventListener("click", () => fileInput.click());
+
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("aktif");
+  });
+
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("aktif"));
+
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("aktif");
+    if (e.dataTransfer.files.length) {
+      resmiYukle(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) {
+      resmiYukle(fileInput.files[0]);
+    }
+  });
+
+  async function resmiYukle(dosya) {
+    if (!dosya.type.startsWith("image/")) {
+      durum.textContent = "Lütfen sadece resim dosyası seçin.";
+      return;
+    }
+
+    durum.textContent = "Cloudinary'ye yükleniyor...";
+    sonucAlani.style.display = "none";
+
+    const formData = new FormData();
+    formData.append("file", dosya);
+    formData.append("upload_preset", UPLOAD_PRESET);
+
+    try {
+      const yanit = await fetch(`https://cloudinary.com{CLOUD_NAME}/image/upload`, {
+        method: "POST",
+        body: formData
+      });
+      const veri = await yanit.json();
+
+      if (veri.secure_url) {
+        durum.textContent = "Yükleme tamamlandı!";
+        onizleme.src = veri.secure_url;
+        resimUrl.value = veri.secure_url;
+        sonucAlani.style.display = "block";
+      } else {
+        durum.textContent = "Hata: " + (veri.error?.message || "Yükleme başarısız.");
+      }
+    } catch (err) {
+      durum.textContent = "Bağlantı hatası oluştu.";
+    }
+  }
+
+  function kopyala() {
+    resimUrl.select();
+    navigator.clipboard.writeText(resimUrl.value);
+    durum.textContent = "Link panoya kopyalandı!";
+  }
+</script>
+
+</body>
+</html>
