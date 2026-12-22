@@ -1,0 +1,27 @@
+name: Gunluk Otomatik Yedek
+
+on:
+  schedule:
+    # Türkiye saatiyle her gün sabah 09:00 (UTC 06:00)
+    - cron: '0 6 * * *'
+  workflow_dispatch: # İstediğin an elle yedek almanı da sağlar
+
+permissions:
+  contents: write
+
+jobs:
+  yedekle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dosyalari al
+        uses: actions/checkout@v4
+
+      - name: ZIP olustur
+        run: zip -r site-yedek-$(date +%Y-%m-%d).zip . -x "*.git*"
+
+      - name: GitHub Releases altina kaydet
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yedek-${{ github.run_number }}
+          name: Gunluk Yedek (${{ github.run_number }})
+          files: site-yedek-*.zip
